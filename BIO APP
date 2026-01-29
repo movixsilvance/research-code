@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioShield AI | Global Research Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
+        .bg-grid { background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 30px 30px; }
+    </style>
+</head>
+<body class="bg-slate-50 bg-grid text-slate-900" x-data="researchApp()">
+
+    <div x-show="!isLoggedIn" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/90 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-emerald-100 text-emerald-600 rounded-3xl mb-4">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <h1 class="text-3xl font-black tracking-tight">BioShield <span class="text-emerald-600">AI</span></h1>
+                <p class="text-slate-500 mt-2">Disease Research & Diagnostics</p>
+            </div>
+
+            <div class="space-y-4">
+                <input type="text" x-model="userForm.name" placeholder="Full Name" class="w-full p-4 bg-slate-100 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500">
+                <input type="email" x-model="userForm.email" placeholder="Researcher Email" class="w-full p-4 bg-slate-100 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500">
+                <select x-model="userForm.role" class="w-full p-4 bg-slate-100 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                    <option value="user">Researcher (Standard User)</option>
+                    <option value="admin">System Administrator</option>
+                </select>
+                <button @click="register()" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl hover:bg-emerald-700 transition shadow-xl shadow-emerald-200">Start Researching</button>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="isLoggedIn" x-cloak class="min-h-screen flex flex-col md:flex-row">
+        
+        <aside class="w-full md:w-64 bg-white border-r border-slate-200 p-6 flex flex-col">
+            <div class="flex items-center space-x-3 mb-10">
+                <div class="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-black italic">B</div>
+                <span class="font-black text-xl tracking-tighter">BioShield</span>
+            </div>
+            
+            <nav class="flex-1 space-y-2">
+                <button @click="tab = 'scan'" :class="tab === 'scan' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center p-4 rounded-2xl font-bold transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    AI Scanner
+                </button>
+                <button @click="tab = 'library'" :class="tab === 'library' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center p-4 rounded-2xl font-bold transition">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Library
+                </button>
+                <template x-if="user.role === 'admin'">
+                    <button @click="tab = 'admin'" :class="tab === 'admin' ? 'bg-red-50 text-red-700' : 'text-slate-500 hover:bg-slate-50'" class="w-full flex items-center p-4 rounded-2xl font-bold transition">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        Admin Control
+                    </button>
+                </template>
+            </nav>
+
+            <div class="pt-6 border-t border-slate-100">
+                <p class="text-[10px] font-black uppercase text-slate-400 mb-2">Logged in as</p>
+                <div class="flex items-center space-x-3">
+                    <img :src="`https://ui-avatars.com/api/?name=${user.name}&background=10b981&color=fff`" class="w-8 h-8 rounded-lg">
+                    <div class="truncate">
+                        <p class="text-sm font-bold truncate" x-text="user.name"></p>
+                        <button @click="logout()" class="text-xs text-red-500 font-bold">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-12 overflow-y-auto">
+            
+            <div x-show="tab === 'scan'" x-transition>
+                <div class="max-w-4xl mx-auto">
+                    <h2 class="text-4xl font-black mb-2">Disease Identification</h2>
+                    <p class="text-slate-500 mb-10">Upload a photo of the affected area (Leaf, Skin, or Tissue).</p>
+
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="bg-white rounded-[2.5rem] p-10 border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
+                            <template x-if="!previewImage">
+                                <div>
+                                    <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-400">
+                                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    </div>
+                                    <button @click="$refs.imgInput.click()" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-emerald-100 transition">Upload Image</button>
+                                    <input type="file" x-ref="imgInput" class="hidden" @change="handleFileUpload($event)">
+                                </div>
+                            </template>
+                            <template x-if="previewImage">
+                                <div class="w-full">
+                                    <img :src="previewImage" class="w-full h-64 object-cover rounded-3xl mb-6 shadow-xl">
+                                    <button @click="runAnalysis()" :disabled="isAnalyzing" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold disabled:opacity-50 transition">
+                                        <span x-text="isAnalyzing ? 'Analyzing Pathogens...' : 'Start AI Scan'"></span>
+                                    </button>
+                                    <button @click="resetScan()" class="mt-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Clear</button>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="bg-indigo-900 text-white rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
+                            <div class="absolute top-0 right-0 p-6 opacity-10">
+                                <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7 2a1 1 0 00-.894.553L5.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-1.382l-.724-1.447A1 1 0 0011 2H7zM9 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+                            </div>
+                            <h3 class="text-sm font-black uppercase tracking-widest text-indigo-300 mb-6">Diagnosis Report</h3>
+                            
+                            <template x-if="!analysisResult && !isAnalyzing">
+                                <p class="text-indigo-200 italic mt-20 text-center">Awaiting visual input for processing...</p>
+                            </template>
+
+                            <template x-if="isAnalyzing">
+                                <div class="space-y-4 animate-pulse mt-10">
+                                    <div class="h-4 bg-indigo-800 rounded w-3/4"></div>
+                                    <div class="h-4 bg-indigo-800 rounded w-1/2"></div>
+                                    <div class="h-20 bg-indigo-800 rounded w-full"></div>
+                                </div>
+                            </template>
+
+                            <template x-if="analysisResult">
+                                <div x-transition>
+                                    <div class="mb-6">
+                                        <span class="text-xs font-bold bg-red-500 px-2 py-1 rounded mb-2 inline-block">Detection Confirmed</span>
+                                        <h4 class="text-3xl font-black" x-text="analysisResult.name"></h4>
+                                        <p class="text-indigo-300 text-sm font-bold" x-text="`AI Confidence: ${analysisResult.confidence}%`"></p>
+                                    </div>
+                                    <div class="space-y-6">
+                                        <div>
+                                            <p class="text-[10px] font-black uppercase text-indigo-400">Primary Cause</p>
+                                            <p class="text-sm leading-relaxed" x-text="analysisResult.cause"></p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] font-black uppercase text-emerald-400">Treatment & Prevention</p>
+                                            <p class="text-sm leading-relaxed" x-text="analysisResult.prevention"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="tab === 'library'" x-transition>
+                <div class="flex justify-between items-end mb-10">
+                    <div>
+                        <h2 class="text-4xl font-black mb-2">Research Library</h2>
+                        <p class="text-slate-500">Comprehensive database of documented pathogens.</p>
+                    </div>
+                    <div class="flex bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+                        <button @click="filter = 'All'" :class="filter === 'All' ? 'bg-slate-900 text-white' : 'text-slate-500'" class="px-4 py-2 rounded-lg text-xs font-bold transition">All</button>
+                        <button @click="filter = 'People'" :class="filter === 'People' ? 'bg-slate-900 text-white' : 'text-slate-500'" class="px-4 py-2 rounded-lg text-xs font-bold transition">People</button>
+                        <button @click="filter = 'Animals'" :class="filter === 'Animals' ? 'bg-slate-900 text-white' : 'text-slate-500'" class="px-4 py-2 rounded-lg text-xs font-bold transition">Animals</button>
+                        <button @click="filter = 'Plants'" :class="filter === 'Plants' ? 'bg-slate-900 text-white' : 'text-slate-500'" class="px-4 py-2 rounded-lg text-xs font-bold transition">Plants</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <template x-for="item in filteredDiseases" :key="item.id">
+                        <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-xl transition flex flex-col justify-between">
+                            <div>
+                                <span class="px-3 py-1 bg-slate-100 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4 inline-block" x-text="item.category"></span>
+                                <h4 class="text-xl font-black mb-2" x-text="item.name"></h4>
+                                <p class="text-sm text-slate-500 mb-6 line-clamp-3" x-text="item.cause"></p>
+                            </div>
+                            <div class="pt-6 border-t border-slate-50">
+                                <p class="text-[10px] font-black uppercase text-emerald-600 mb-1">Recommended Protocol</p>
+                                <p class="text-xs text-slate-600 font-medium" x-text="item.prevention"></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <div x-show="tab === 'admin'" x-transition>
+                <div class="max-w-2xl mx-auto">
+                    <div class="bg-white rounded-[2.5rem] shadow-2xl overflow-hidden">
+                        <div class="p-10 bg-slate-900 text-white">
+                            <h3 class="text-2xl font-bold">Manage Registry</h3>
+                            <p class="text-slate-400 text-sm">Add new validated research data to the global library.</p>
+                        </div>
+                        <div class="p-10 space-y-6">
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block">Disease/Pathogen Name</label>
+                                <input type="text" x-model="newDisease.name" class="w-full p-4 bg-slate-100 rounded-2xl border-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block">Category</label>
+                                    <select x-model="newDisease.category" class="w-full p-4 bg-slate-100 rounded-2xl border-none font-bold">
+                                        <option value="People">People</option>
+                                        <option value="Animals">Animals</option>
+                                        <option value="Plants">Plants</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block">ID Code (Internal)</label>
+                                    <input type="text" placeholder="BIO-XXXX" class="w-full p-4 bg-slate-100 rounded-2xl border-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block">Cause & Etiology</label>
+                                <textarea x-model="newDisease.cause" rows="3" class="w-full p-4 bg-slate-100 rounded-2xl border-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 mb-2 block">Prevention & Treatment</label>
+                                <textarea x-model="newDisease.prevention" rows="3" class="w-full p-4 bg-slate-100 rounded-2xl border-none"></textarea>
+                            </div>
+                            <button @click="addDisease()" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-indigo-700 transition">Publish to Library</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        function researchApp() {
+            return {
+                // AUTH STATE
+                isLoggedIn: localStorage.getItem('bioAuth') === 'true',
+                user: JSON.parse(localStorage.getItem('bioUser') || '{}'),
+                userForm: { name: '', email: '', role: 'user' },
+
+                // NAVIGATION
+                tab: 'scan',
+                filter: 'All',
+
+                // SCANNER STATE
+                previewImage: null,
+                isAnalyzing: false,
+                analysisResult: null,
+
+                // DATABASE STATE
+                newDisease: { name: '', category: 'People', cause: '', prevention: '' },
+                diseases: JSON.parse(localStorage.getItem('bioDB') || `[
+                    {"id": 1, "name": "Bovine Respiratory Disease", "category": "Animals", "cause": "Complex viral and bacterial infection triggered by environmental stress.", "prevention": "Vaccination, reduced herd density, and improved air quality."},
+                    {"id": 2, "name": "Wheat Leaf Rust", "category": "Plants", "cause": "Fungal pathogen Puccinia triticina spread via wind-borne spores.", "prevention": "Planting resistant cultivars and timely fungicide application."},
+                    {"id": 3, "name": "Dengue Pathogen", "category": "People", "cause": "Flavivirus transmitted through Aedes aegypti mosquito vectors.", "prevention": "Vector control, hydration, and mosquito net usage."}
+                ]`),
+
+                // COMPUTED
+                get filteredDiseases() {
+                    if (this.filter === 'All') return this.diseases;
+                    return this.diseases.filter(d => d.category === this.filter);
+                },
+
+                // METHODS
+                register() {
+                    if (this.userForm.name && this.userForm.email) {
+                        this.user = { ...this.userForm };
+                        this.isLoggedIn = true;
+                        localStorage.setItem('bioAuth', 'true');
+                        localStorage.setItem('bioUser', JSON.stringify(this.user));
+                    }
+                },
+
+                logout() {
+                    this.isLoggedIn = false;
+                    localStorage.removeItem('bioAuth');
+                    this.tab = 'scan';
+                },
+
+                handleFileUpload(e) {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = (f) => this.previewImage = f.target.result;
+                    reader.readAsDataURL(file);
+                },
+
+                runAnalysis() {
+                    this.isAnalyzing = true;
+                    this.analysisResult = null;
+                    
+                    // Simulated 2026 AI Neural Processing
+                    setTimeout(() => {
+                        const randomMatch = this.diseases[Math.floor(Math.random() * this.diseases.length)];
+                        this.analysisResult = {
+                            ...randomMatch,
+                            confidence: (Math.random() * (99.9 - 88.0) + 88.0).toFixed(2)
+                        };
+                        this.isAnalyzing = false;
+                    }, 2500);
+                },
+
+                resetScan() {
+                    this.previewImage = null;
+                    this.analysisResult = null;
+                },
+
+                addDisease() {
+                    if (this.newDisease.name && this.newDisease.cause) {
+                        const disease = { ...this.newDisease, id: Date.now() };
+                        this.diseases.push(disease);
+                        localStorage.setItem('bioDB', JSON.stringify(this.diseases));
+                        this.newDisease = { name: '', category: 'People', cause: '', prevention: '' };
+                        alert("Research entry published successfully!");
+                        this.tab = 'library';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
